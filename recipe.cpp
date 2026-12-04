@@ -1,6 +1,8 @@
 #include "recipe.hpp"
+#include "vending_exceptions.hpp"
 
 #include <iostream>
+#include <limits>
 
 namespace vending
 {
@@ -9,7 +11,7 @@ namespace vending
 
 Recipe::Recipe()
     : Recipe("unknown")
-{
+{   
 }
 
 Recipe::Recipe(std::string_view name)
@@ -17,16 +19,14 @@ Recipe::Recipe(std::string_view name)
 {
     if (m_name.empty())
     {
-        std::cout << "[Recipe] Ошибка: имя рецепта не может быть пустым. "
-                     "Установлено имя \"unknown\".\n";
+        std::cout << "[Recipe] Ошибка: имя рецепта не может быть пустым. Установлено имя \"unknown\".\n";
         m_name = "unknown";
     }
 }
 
-Recipe::~Recipe()
+Recipe::~Recipe() noexcept
 {
-    std::cout << "[Recipe] Деструктор: рецепт \"" << m_name
-              << "\" уничтожен.\n";
+    std::cout << "[Recipe] Деструктор: рецепт \"" << m_name << "\" уничтожен.\n";
 }
 
 // === операции с рецептом ===
@@ -35,22 +35,26 @@ bool Recipe::AddIngredient(const std::shared_ptr<Ingredient>& ingredient, int am
 {
     if (!ingredient)
     {
-        std::cout << "[Recipe] Отказ: ингредиент не задан (nullptr).\n";
-        return false;
+        throw InvalidRecipeOperation("Нельзя добавить пустой ингредиент.");
     }
     if (amount <= 0)
     {
-        std::cout << "[Recipe] Отказ: количество ингредиента \"" << ingredient->GetName()
-                  << "\" должно быть больше нуля (получено " << amount << ").\n";
-        return false;
+        throw InvalidRecipeOperation("Количество ингредиента должно быть больше нуля.");
     }
-    if (HasIngredient(ingredient.get()))
+    for (auto& requirement : m_requirements)
     {
-        std::cout << "[Recipe] Отказ: ингредиент \"" << ingredient->GetName()
-                  << "\" уже присутствует в рецепте.\n";
-        return false;
+        if (requirement.ingredient.lock().get() == ingredient.get())
+        {
+            if (amount > std::numeric_limits<int>::max() - requirement.amount)
+            {
+                throw InvalidRecipeOperation("Суммарное количество ингредиента слишком велико.");
+            }
+            requirement.amount += amount;
+            return true;
+        }
     }
-    m_requirements.push_back({ ingredient, amount });
+
+    m_requirements.push_back({ingredient, ingredient->GetType(), amount});
     return true;
 }
 
@@ -89,8 +93,7 @@ std::size_t Recipe::GetLiveCount() const
 
 void Recipe::Print() const
 {
-    std::cout << "Рецепт \"" << m_name << "\": "
-              << GetLiveCount() << " ингредиент(ов)\n";
+    std::cout << "Рецепт \"" << m_name << "\": " << GetLiveCount() << " ингредиент(ов)\n";
 
     for (const auto& req : m_requirements)
     {
