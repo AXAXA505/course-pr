@@ -21,11 +21,10 @@ private:
     Type        m_type{ Type::eBase };
 
 public:
-    
 
     // === ctors and dtors ===
     Ingredient(std::string_view name, Type type);
-    ~Ingredient();
+    ~Ingredient() noexcept;
 
     Ingredient(const Ingredient&)            = delete;
     Ingredient& operator=(const Ingredient&) = delete;

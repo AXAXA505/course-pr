@@ -13,16 +13,14 @@ Ingredient::Ingredient(std::string_view name, Type type)
 {
     if (m_name.empty())
     {
-        std::cout << "[Ingredient] Ошибка: имя ингредиента не может быть пустым. "
-                     "Установлено имя \"unknown\".\n";
+        std::cout << "[Ingredient] Ошибка: имя ингредиента не может быть пустым. Установлено имя \"unknown\".\n";
         m_name = "unknown";
     }
 }
 
-Ingredient::~Ingredient()
+Ingredient::~Ingredient() noexcept
 {
-    std::cout << "[Ingredient] Деструктор: ингредиент \"" << m_name
-              << "\" уничтожен.\n";
+    std::cout << "[Ingredient] Деструктор: ингредиент \"" << m_name << "\" уничтожен.\n";
 }
 
 // === вывод ===
