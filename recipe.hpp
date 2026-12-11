@@ -17,6 +17,7 @@ public:
     struct Requirement
     {
         std::weak_ptr<Ingredient> ingredient;
+        Ingredient::Type          type{ Ingredient::Type::eBase };
         int                       amount{ 0 };
     };
 private:
@@ -28,9 +29,8 @@ public:
     // === ctors and dtors ===
     Recipe();
     explicit Recipe(std::string_view name);
-    ~Recipe();
+    ~Recipe() noexcept;
 
-    
     Recipe(const Recipe&)                = default;
     Recipe& operator=(const Recipe&)     = default;
     Recipe(Recipe&&) noexcept            = default;
@@ -43,7 +43,8 @@ public:
     [[nodiscard]] bool             HasIngredient(const Ingredient* ingredient) const;
     [[nodiscard]] std::string_view GetName()      const { return m_name; }
     [[nodiscard]] std::size_t      GetLiveCount() const;
-
+    [[nodiscard]] const std::vector<Requirement>& GetRequirements() const { return m_requirements;}
+    
     // === вывод ===
     void Print() const;
 
