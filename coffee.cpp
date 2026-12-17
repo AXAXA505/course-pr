@@ -1,4 +1,5 @@
 #include "coffee.hpp"
+#include <algorithm>
 #include <iostream>
 #include <stdexcept>
 #include <utility>

@@ -74,6 +74,12 @@ BaseDrink& BaseDrink::operator=(BaseDrink&& other) noexcept
     return *this;
 }
 
+std::ostream& operator<<(std::ostream& out, const BaseDrink& drink)
+{
+    BaseDrink::PrintTo(drink, out);
+    return out;
+}
+
 // === связь с рецептом ===
 
 bool BaseDrink::AddIngredient(const std::shared_ptr<Ingredient>& ingredient, int amount)
@@ -97,6 +103,33 @@ void BaseDrink::Print() const
 void BaseDrink::PrintTo(const BaseDrink& drink, std::ostream& os)
 {
     os << "Напиток: " << drink.Header() << "\n";
+}
+
+
+
+const BaseDrink* FindDrink(
+    const std::vector<std::unique_ptr<BaseDrink>>& drinks,
+    std::string_view name)
+{
+    for (const auto& drink : drinks)
+    {
+        if (drink && drink->GetName() == name)
+        {
+            return drink.get();
+        }
+    }
+    return nullptr;
+}
+
+const BaseDrink* FindDrink(
+    const std::vector<std::unique_ptr<BaseDrink>>& drinks,
+    std::size_t index)
+{
+    if (index >= drinks.size())
+    {
+        return nullptr;
+    }
+    return drinks[index].get();
 }
 
 } // namespace vending

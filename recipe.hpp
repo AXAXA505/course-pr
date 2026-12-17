@@ -19,6 +19,14 @@ public:
         std::weak_ptr<Ingredient> ingredient;
         Ingredient::Type          type{ Ingredient::Type::eBase };
         int                       amount{ 0 };
+
+        Requirement& operator+=(const Requirement& other);
+
+        friend Requirement operator+(Requirement left, const Requirement& right)
+        {
+            left += right;
+            return left;
+        }
     };
 private:
     std::string              m_name;
