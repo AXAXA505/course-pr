@@ -1,4 +1,6 @@
 #include "tea.hpp"
+
+#include <algorithm>
 #include <iostream>
 #include <stdexcept>
 #include <utility>

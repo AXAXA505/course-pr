@@ -12,6 +12,4 @@
 
 ## Сборка
 
-g++ main.cpp *.cpp -o app
-./app
-
+g++ -std=c++20 *.cpp -o app && ./app

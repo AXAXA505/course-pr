@@ -7,6 +7,29 @@
 namespace vending
 {
 
+Recipe::Requirement& Recipe::Requirement::operator+=(const Requirement& other)
+{
+    const auto currentIngredient = ingredient.lock();
+    const auto otherIngredient = other.ingredient.lock();
+    if (!currentIngredient || !otherIngredient ||
+        currentIngredient.get() != otherIngredient.get() || type != other.type)
+    {
+        throw InvalidRecipeOperation(
+            "Можно складывать только требования по одному доступному ингредиенту.");
+    }
+    if (amount <= 0 || other.amount <= 0)
+    {
+        throw InvalidRecipeOperation("Количество в требовании должно быть больше нуля.");
+    }
+    if (other.amount > std::numeric_limits<int>::max() - amount)
+    {
+        throw InvalidRecipeOperation("Суммарное количество ингредиента слишком велико.");
+    }
+
+    amount += other.amount;
+    return *this;
+}
+
 // === ctors and dtors ===
 
 Recipe::Recipe()
@@ -45,11 +68,7 @@ bool Recipe::AddIngredient(const std::shared_ptr<Ingredient>& ingredient, int am
     {
         if (requirement.ingredient.lock().get() == ingredient.get())
         {
-            if (amount > std::numeric_limits<int>::max() - requirement.amount)
-            {
-                throw InvalidRecipeOperation("Суммарное количество ингредиента слишком велико.");
-            }
-            requirement.amount += amount;
+            requirement += Requirement{ ingredient, ingredient->GetType(), amount };
             return true;
         }
     }

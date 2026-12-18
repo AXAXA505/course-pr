@@ -1,14 +1,13 @@
 #include "coffee.hpp"
 #include "tea.hpp"
 #include "soda.hpp"
-#include "isweetenable.hpp"
-#include "vending_exceptions.hpp"
-#include "iingredient_check.hpp"
-#include "drink_order.hpp"
+#include "container.hpp"
+#include "base_drink.hpp"
+#include "drink_catalog.hpp"
+#include "recipe.hpp"
 
 #include <iostream>
 #include <memory>
-#include <stdexcept>
 #include <vector>
 #include <windows.h>
 
@@ -20,133 +19,77 @@ int main()
     auto coffee = std::make_shared<vending::Ingredient>("Кофе", vending::Ingredient::Type::eBase);
     auto caramel = std::make_shared<vending::Ingredient>("Карамель", vending::Ingredient::Type::eTopping);
 
-    // === Интерфейс ISweetenable и проверка типа ===
-    std::cout << "\n=== Интерфейс ISweetenable и проверка типа ===\n";
-
     std::vector<std::unique_ptr<vending::BaseDrink>> drinks;
     drinks.push_back(std::make_unique<vending::Coffee>("Латте", "Рецепт Латте"));
     drinks.push_back(std::make_unique<vending::Tea>("Зелёный чай", "Рецепт зелёного чая"));
     drinks.push_back(std::make_unique<vending::Soda>("Кола", "Рецепт Колы"));
 
-    // Проверяем поддержку интерфейса ISweetenable
+    std::cout << "\n=== Перегрузка функций и методов ===\n";
+    if (const auto* drink = vending::FindDrink(drinks, "Кола"))
+    {
+        std::cout << "Найдено по названию: " << drink->GetName() << "\n";
+    }
+    if (const auto* drink = vending::FindDrink(drinks, std::size_t{ 0 }))
+    {
+        std::cout << "Найдено по индексу: " << drink->GetName() << "\n";
+    }
+
+    const vending::Ingredient anotherCoffee("Кофе", vending::Ingredient::Type::eBase);
+    std::cout << "\n=== Перегрузка операторов ===\n";
+    std::cout << std::boolalpha
+              << "Одинаковые ингредиенты (==): " << (*coffee == anotherCoffee) << "\n"
+              << "Кофе раньше карамели (<): " << (*coffee < *caramel) << "\n";
+    {
+        vending::Recipe recipe("Карамельный кофе");
+        recipe.AddIngredient(coffee, 10);
+        recipe.AddIngredient(coffee, 10);
+        recipe.AddIngredient(caramel, 10);
+
+        const auto doubledCoffeeRequirement =
+            recipe.GetRequirements().front() + recipe.GetRequirements().front();
+        std::cout << "Результат operator+: "
+                  << doubledCoffeeRequirement.amount << "\n";
+
+        auto requirement = recipe.GetRequirements().front();
+        requirement += recipe.GetRequirements().front();
+        std::cout << "Результат operator+=: "
+                  << requirement.amount << "\n";
+    }
+
+    std::cout << "\n=== Дружественные функции ===\n";
+    const vending::Container container(coffee, 100);
+    std::cout << "Container через дружественный operator<<: "
+              << container << "\n";
+    std::cout << "Напитки через operator<< с типом BaseDrink&:\n";
     for (const auto& drink : drinks)
     {
-        std::cout << "\nНапиток: " << drink->GetName() << "\n";
-
-        if (auto* sweetenable = dynamic_cast<vending::ISweetenable*>(drink.get()))
-        {
-            std::cout << "Поддерживает интерфейс ISweetenable\n";
-            try
-            {
-                if (!sweetenable->HasSyrup("Ванильный"))
-                {
-                    sweetenable->AddSyrup("Ванильный", 20);
-                }
-                sweetenable->AddSyrup("Солёная карамель", 10);
-
-                std::cout << "Проверка наличия ванильного сиропа: "
-                          << (sweetenable->HasSyrup("Ванильный") ? "есть" : "нет") << "\n";
-            }
-            catch (const std::exception& error)
-            {
-                std::cout << "Ошибка добавления сиропа: " << error.what() << "\n";
-            }
-        }
-        else
-        {
-            std::cout << "Напиток не поддерживает интерфейс ISweetenable\n";
-        }
+        std::cout << *drink;
     }
 
-    // === Информация о напитках ===
-    std::cout << "\n=== Информация о напитках ===\n";
-    for (const auto& drink : drinks)
+    std::cout << "\n=== Шаблонная функция ===\n";
+    std::cout << "Percent<int>(20, 100): "
+              << vending::Percent(20, 100) << "%\n";
+    std::cout << "Percent<double>(1.5, 6.0): "
+              << vending::Percent(1.5, 6.0) << "%\n";
+    // vending::Percent(std::string{"20"}, std::string{"100"}); // Numeric не разрешает строки
+
+    std::cout << "\n=== Шаблонный класс ===\n";
+    vending::DrinkCatalog<vending::Coffee> coffeeCatalog;
+    coffeeCatalog.Add(std::make_unique<vending::Coffee>("Капучино", "Рецепт капучино"));
+
+    vending::DrinkCatalog<vending::Tea> teaCatalog;
+    teaCatalog.Add(std::make_unique<vending::Tea>("Чёрный чай", "Рецепт чёрного чая"));
+
+    vending::DrinkCatalog<vending::BaseDrink> allDrinks;
+    allDrinks.TakeAll(coffeeCatalog);
+    allDrinks.TakeAll(teaCatalog);
+    std::cout << "В общем каталоге: " << allDrinks.Size() << "\n";
+    for (std::size_t index = 0; index < allDrinks.Size(); ++index)
     {
-        drink->Print();
+        std::cout << allDrinks[index];
     }
+    auto releasedDrinks = allDrinks.ReleaseAll();
+    std::cout << "Извлечено напитков из каталога: " << releasedDrinks.size() << "\n";
 
-    // === Раннее и позднее связывание ===
-    std::cout << "\n=== Раннее и позднее связывание ===\n";
-    for (const auto& drink : drinks)
-    {
-        std::cout << "\nНапиток: " << drink->GetName() << "\n";
-
-        // Раннее связывание
-        std::cout << "GetKind(): " << drink->GetKind() << "\n";
-        // Позднее связывание
-        std::cout << "GetCategory(): " << drink->GetCategory() << "\n";
-    }
-
-    // === Проверка рецепта с разными политиками ===
-    std::cout << "\n=== Проверка рецепта с разными политиками ===\n";
-    {
-        vending::Recipe recipe("Латте");
-
-        recipe.AddIngredient(coffee, 20);
-
-        // Создаём топпинг в локальной области видимости, чтобы он уничтожился
-        {
-            auto temporaryTopping = std::make_shared<vending::Ingredient>(
-                "Ванильный топпинг", vending::Ingredient::Type::eTopping);
-            recipe.AddIngredient(temporaryTopping, 10);
-        }
-
-        std::cout << "Живых ингредиентов в рецепте: " << recipe.GetLiveCount() << "\n";
-
-        vending::DrinkOrder order(std::make_unique<vending::StrictCheckPolicy>());
-        std::cout << "\nПроверка по строгой политике:\n";
-
-        try
-        {
-            order.ValidateRecipe(recipe);
-            std::cout << "Рецепт прошёл проверку.\n";
-        }
-        catch (const vending::NoIngredientsAvailable& error)
-        {
-            std::cout << "Приготовление запрещено: " << error.what() << "\n";
-        }
-
-        std::cout << "\nПроверка по мягкой политике:\n";
-        order.SetIngredientCheckPolicy(std::make_unique<vending::AllowMissingToppingPolicy>());
-
-        try
-        {
-            order.ValidateRecipe(recipe);
-            std::cout << "Рецепт прошёл проверку. Можно начинать приготовление!\n";
-        }
-        catch (const vending::NoIngredientsAvailable& error)
-        {
-            std::cout << "Приготовление запрещено: " << error.what() << "\n";
-        }
-    }
-
-    // === Проверка обязательной основы ===
-    std::cout << "\n=== Проверка обязательной основы ===\n";
-    {
-        vending::Recipe recipe("Кофе без основы");
-
-        // Основа уничтожается при выходе из блока
-        {
-            auto temporaryBase = std::make_shared<vending::Ingredient>(
-                "Кофе", vending::Ingredient::Type::eBase);
-            recipe.AddIngredient(temporaryBase, 20);
-        }
-
-        // Топпинг остаётся в наличии
-        recipe.AddIngredient(caramel, 5);
-        vending::DrinkOrder order(std::make_unique<vending::AllowMissingToppingPolicy>());
-
-        try
-        {
-            order.ValidateRecipe(recipe);
-            std::cout << "Рецепт прошёл проверку.\n";
-        }
-        catch (const vending::NoIngredientsAvailable& error)
-        {
-            std::cout << "Приготовление запрещено: " << error.what() << "\n";
-        }
-    }
-
-    // === Конец программы ===
     return 0;
 }
