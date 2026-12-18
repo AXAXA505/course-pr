@@ -55,6 +55,23 @@ void Container::Remove(int amount)
     m_amount -= amount;
 }
 
+RefillResult Container::Refill(int amount)
+{
+    if (amount <= 0)
+    {
+        return InvalidAmount{ amount };
+    }
+
+    const int available = MaxCapacity - m_amount;
+    if (amount > available)
+    {
+        return OverflowWarning{ amount, available };
+    }
+
+    m_amount += amount;
+    return RefillOk{ amount };
+}
+
 void Container::Print() const
 {
     std::cout << *this << '\n';
@@ -64,7 +81,8 @@ std::ostream& operator<<(std::ostream& out, const Container& container)
 {
     return out << container.m_ingredient->GetName() << ": "
                << container.m_amount << "/" << Container::MaxCapacity
-               << " (" << Percent(container.m_amount, Container::MaxCapacity) << "%)";
+               << " (" << Container::PercentScale * container.m_amount /
+                    Container::MaxCapacity << "%)";
 }
 
 } // namespace vending

@@ -2,26 +2,31 @@
 
 #include "ingredient.hpp"
 
-#include <concepts>
 #include <iosfwd>
 #include <memory>
 #include <stdexcept>
+#include <variant>
 
 namespace vending
 {
 
-template <typename T>
-concept Numeric = std::integral<T> || std::floating_point<T>;
-
-template <Numeric T>
-[[nodiscard]] double Percent(T part, T whole)
+struct RefillOk
 {
-    if (whole == 0)
-    {
-        throw std::invalid_argument("Процент: целое не должно быть равно нулю.");
-    }
-    return 100.0 * static_cast<double>(part) / static_cast<double>(whole);
-}
+    int amountAdded{};
+};
+
+struct OverflowWarning
+{
+    int requested{};
+    int available{};
+};
+
+struct InvalidAmount
+{
+    int amount{};
+};
+
+using RefillResult = std::variant<RefillOk, OverflowWarning, InvalidAmount>;
 
 class Container
 {
@@ -31,6 +36,7 @@ private:
 
 public:
     static constexpr int MaxCapacity = 250;
+    static constexpr double PercentScale = 100.0;
 
     explicit Container(std::shared_ptr<Ingredient> ingredient, int amount = 0);
     Container(const Container&) = delete;
@@ -50,6 +56,7 @@ public:
 
     void Add(int amount);
     void Remove(int amount);
+    [[nodiscard]] RefillResult Refill(int amount);
     void Print() const;
 
     friend std::ostream& operator<<(std::ostream& out, const Container& container);

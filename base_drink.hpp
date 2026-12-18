@@ -52,12 +52,4 @@ public:
 
 std::ostream& operator<<(std::ostream& out, const BaseDrink& drink);
 
-[[nodiscard]] const BaseDrink* FindDrink(
-    const std::vector<std::unique_ptr<BaseDrink>>& drinks,
-    std::string_view name);
-
-[[nodiscard]] const BaseDrink* FindDrink(
-    const std::vector<std::unique_ptr<BaseDrink>>& drinks,
-    std::size_t index);
-
 } // namespace vending

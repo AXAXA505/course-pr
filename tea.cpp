@@ -65,10 +65,10 @@ void Tea::Print() const
     std::cout << "  Ингредиентов: " << GetRecipe().GetLiveCount() << "\n";
     std::cout << "  Поддержка сиропов: да\n";
 
-    for (const auto& [name, amount] : m_syrups)
-    {
-        std::cout << "  Сироп: " << name << ", количество: " << amount << " мл\n";
-    }
+    std::ranges::for_each(m_syrups, [](const auto& syrup) {
+        std::cout << "  Сироп: " << syrup.first << ", количество: "
+                  << syrup.second << " мл\n";
+    });
 }
 
 // === реализация ISweetenable ===
@@ -86,15 +86,9 @@ void Tea::AddSyrup(std::string_view syrupName, int amount)
 
 bool Tea::HasSyrup(std::string_view syrupName) const
 {
-    for (const auto& [name, amount] : m_syrups)
-    {
-        if (name == syrupName)
-        {
-            return true;
-        }
-    }
-
-    return false;
+    return std::ranges::find_if(m_syrups, [syrupName](const auto& syrup) {
+        return syrup.first == syrupName;
+    }) != m_syrups.end();
 }
 
 } // namespace vending
