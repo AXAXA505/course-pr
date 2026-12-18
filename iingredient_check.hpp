@@ -2,6 +2,7 @@
 
 #include "recipe.hpp"
 
+#include <algorithm>
 #include <string_view>
 
 namespace vending
@@ -23,21 +24,10 @@ public:
     bool Check(const Recipe& recipe) const override
     {
         const auto& requirements = recipe.GetRequirements();
-
-        if (requirements.empty())
-        {
-            return false;
-        }
-
-        for (const auto& requirement : requirements)
-        {
-            if (requirement.ingredient.expired())
-            {
-                return false;
-            }
-        }
-
-        return true;
+        return !requirements.empty() &&
+            std::ranges::all_of(requirements, [](const auto& requirement) {
+                return !requirement.ingredient.expired();
+            });
     }
 
     [[nodiscard]] std::string_view ErrorMessage() const override
@@ -52,25 +42,13 @@ public:
     bool Check(const Recipe& recipe) const override
     {
         const auto& requirements = recipe.GetRequirements();
-        if (requirements.empty())
-        {
-            return false;
-        }
-
-        bool hasBase = false;
-        for (const auto& requirement : requirements)
-        {
-            if (requirement.type != Ingredient::Type::eBase)
-            {
-                continue; // топпинги и лёд не проверяем
-            }
-            hasBase = true;
-            if (requirement.ingredient.expired())
-            {
-                return false; // основа должна быть жива
-            }
-        }
-        return hasBase;
+        const auto isBase = [](const auto& requirement) {
+            return requirement.type == Ingredient::Type::eBase;
+        };
+        return std::ranges::any_of(requirements, isBase) &&
+            std::ranges::all_of(requirements, [&isBase](const auto& requirement) {
+                return !isBase(requirement) || !requirement.ingredient.expired();
+            });
     }
 
     [[nodiscard]] std::string_view ErrorMessage() const override

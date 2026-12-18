@@ -1,6 +1,7 @@
 #include "recipe.hpp"
 #include "vending_exceptions.hpp"
 
+#include <algorithm>
 #include <iostream>
 #include <limits>
 
@@ -64,17 +65,49 @@ bool Recipe::AddIngredient(const std::shared_ptr<Ingredient>& ingredient, int am
     {
         throw InvalidRecipeOperation("Количество ингредиента должно быть больше нуля.");
     }
-    for (auto& requirement : m_requirements)
+    const auto existing = std::ranges::find_if(
+        m_requirements,
+        [&ingredient](const Requirement& requirement) {
+            const auto currentIngredient = requirement.ingredient.lock();
+            return currentIngredient && currentIngredient.get() == ingredient.get();
+        });
+    if (existing != m_requirements.end())
     {
-        if (requirement.ingredient.lock().get() == ingredient.get())
-        {
-            requirement += Requirement{ ingredient, ingredient->GetType(), amount };
-            return true;
-        }
+        *existing += Requirement{ ingredient, ingredient->GetType(), amount };
+        SortRequirements();
+        return true;
     }
 
-    m_requirements.push_back({ingredient, ingredient->GetType(), amount});
+    m_requirements.push_back({ ingredient, ingredient->GetType(), amount });
+    SortRequirements();
     return true;
+}
+
+void Recipe::SortRequirements()
+{
+    std::ranges::sort(m_requirements, [](const Requirement& left, const Requirement& right) {
+        if (left.type != right.type)
+        {
+            return left.type < right.type;
+        }
+
+        const auto leftIngredient = left.ingredient.lock();
+        const auto rightIngredient = right.ingredient.lock();
+        const std::string_view leftName =
+            leftIngredient ? leftIngredient->GetName() : std::string_view{};
+        const std::string_view rightName =
+            rightIngredient ? rightIngredient->GetName() : std::string_view{};
+        return leftName < rightName;
+    });
+}
+
+void Recipe::RemoveStaleRequirements()
+{
+    const auto newEnd = std::remove_if(
+        m_requirements.begin(), m_requirements.end(), [](const Requirement& requirement) {
+        return requirement.amount <= 0 || requirement.ingredient.expired();
+    });
+    m_requirements.erase(newEnd, m_requirements.end());
 }
 
 // === геттеры ===
@@ -85,27 +118,25 @@ bool Recipe::HasIngredient(const Ingredient* ingredient) const
     {
         return false;
     }
-    for (const auto& req : m_requirements)
-    {
-        if (req.ingredient.lock().get() == ingredient)
-        {
-            return true;
-        }
-    }
-    return false;
+    return std::ranges::find_if(m_requirements, [ingredient](const Requirement& requirement) {
+        const auto currentIngredient = requirement.ingredient.lock();
+        return currentIngredient && currentIngredient.get() == ingredient;
+    }) != m_requirements.end();
 }
 
 std::size_t Recipe::GetLiveCount() const
 {
-    std::size_t count = 0;
-    for (const auto& req : m_requirements)
-    {
-        if (!req.ingredient.expired())
-        {
-            ++count;
-        }
-    }
-    return count;
+    return static_cast<std::size_t>(std::ranges::count_if(
+        m_requirements,
+        [](const Requirement& requirement) { return !requirement.ingredient.expired(); }));
+}
+
+std::size_t Recipe::CountBaseIngredients() const
+{
+    return static_cast<std::size_t>(std::ranges::count_if(
+        m_requirements, [this](const Requirement& requirement) {
+            return requirement.type == Ingredient::Type::eBase;
+        }));
 }
 
 // === вывод ===
@@ -114,8 +145,7 @@ void Recipe::Print() const
 {
     std::cout << "Рецепт \"" << m_name << "\": " << GetLiveCount() << " ингредиент(ов)\n";
 
-    for (const auto& req : m_requirements)
-    {
+    std::ranges::for_each(m_requirements, [](const Requirement& req) {
         if (auto ing = req.ingredient.lock())
         {
             std::cout << "  - " << ing->GetName() << " x " << req.amount << "\n";
@@ -124,7 +154,7 @@ void Recipe::Print() const
         {
             std::cout << "  - [ингредиент уничтожен] x " << req.amount << "\n";
         }
-    }
+    });
 }
 
 } // namespace vending

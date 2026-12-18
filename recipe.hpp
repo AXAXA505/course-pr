@@ -46,11 +46,14 @@ public:
 
     // === операции с рецептом ===
     bool AddIngredient(const std::shared_ptr<Ingredient>& ingredient, int amount);
+    void SortRequirements();
+    void RemoveStaleRequirements();
 
     // === геттеры ===
     [[nodiscard]] bool             HasIngredient(const Ingredient* ingredient) const;
     [[nodiscard]] std::string_view GetName()      const { return m_name; }
     [[nodiscard]] std::size_t      GetLiveCount() const;
+    [[nodiscard]] std::size_t      CountBaseIngredients() const;
     [[nodiscard]] const std::vector<Requirement>& GetRequirements() const { return m_requirements;}
     
     // === вывод ===
